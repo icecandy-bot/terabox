@@ -1,0 +1,55 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install WinFsp SDK
+        shell: pwsh
+        run: choco install winfsp -y --no-progress
+
+      - name: Run tests (incl. v0.8.0 upload/delete regression tests)
+        run: cargo test --target x86_64-pc-windows-msvc
+
+      - name: Build release executable
+        run: cargo build --release --target x86_64-pc-windows-msvc
+
+      - name: Prepare package
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/terabox-drive-manager.exe dist/
+          Copy-Item target/x86_64-pc-windows-msvc/release/terabox-drive-agent.exe dist/
+          Get-ChildItem -Filter *.md | Copy-Item -Destination dist/
+          Copy-Item build-release.ps1 dist/
+          Copy-Item build-release.cmd dist/
+          # Ship the source next to the binaries so the download is self-contained.
+          New-Item -ItemType Directory -Force -Path dist/source | Out-Null
+          $skip = @('target', '.git', 'dist')
+          Get-ChildItem -Force | Where-Object { $skip -notcontains $_.Name } |
+            Copy-Item -Destination dist/source -Recurse
+          Compress-Archive -Path dist/* -DestinationPath "TeraBoxDriveAgent-windows-x64-v$version.zip" -Force
+          (Get-FileHash "TeraBoxDriveAgent-windows-x64-v$version.zip" -Algorithm SHA256).Hash | Out-File "SHA256-v$version.txt" -Encoding utf8
+
+      - name: Upload EXE package
+        uses: actions/upload-artifact@v4
+        with:
+          name: terabox-drive-agent-windows-x64
+          path: |
+            TeraBoxDriveAgent-windows-x64-*.zip
+            SHA256-v*.txt
+          if-no-files-found: error
