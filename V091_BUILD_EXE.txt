@@ -1,0 +1,22 @@
+TeraBox Drive Agent v0.9.1 — 如何拿到 exe
+==========================================
+
+這個 zip 是「完整原始碼 + 一鍵建置」，不是 exe 本身。
+原因：WinFsp 只能用 Windows MSVC 編譯，Linux / Mac 無法交叉編譯出
+Windows exe。這是 WinFsp 的限制，不是程式的問題。
+
+方法一（最快，不用裝任何東西）：GitHub Actions
+  1. 在 GitHub 開一個私人 repo，把這個 zip 的內容推上去（根目錄）。
+  2. Actions → Build Windows EXE → Run workflow。
+  3. 完成後下載 Artifact「terabox-drive-agent-windows-x64」，
+     裡面就是 TeraBoxDriveAgent-windows-x64-v0.9.1.zip，
+     含 terabox-drive-manager.exe、terabox-drive-agent.exe 與原始碼。
+
+方法二（Windows 本機，雙擊就好）：
+  1. Windows 10/11 安裝：Rust（MSVC）、Visual Studio Build Tools（C++ 桌面開發）、WinFsp Runtime。
+  2. 解壓這個 zip，雙擊 build-release.cmd。
+  3. 完成後同一目錄會出現 TeraBoxDriveAgent-windows-x64-v0.9.1.zip，
+     解壓後執行 terabox-drive-manager.exe。
+
+先用測試檔案跑 TESTING_CHECKLIST.md（v0.9.1 清單）驗證上傳／刪除，
+不要直接在重要資料上試。

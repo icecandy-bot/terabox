@@ -1,0 +1,66 @@
+[package]
+name = "terabox-drive-agent"
+version = "0.9.5"
+edition = "2024"
+description = "Multi-account TeraBox virtual drive agent for Windows"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+directories = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
+md5 = "0.7"
+uuid = { version = "1", features = ["v4", "serde"] }
+ctrlc = "3.4"
+
+eframe = { version = "0.33", default-features = false, features = ["glow", "default_fonts", "x11"], optional = true }
+egui_extras = { version = "0.33", default-features = false, features = ["image"], optional = true }
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+tray-icon = { version = "0.21", default-features = false, optional = true }
+rfd = { version = "0.15", optional = true }
+raw-window-handle = { version = "0.6", optional = true }
+url = "2.5.9"
+
+[features]
+default = ["mount", "gui"]
+# WinFsp virtual-drive support (needs the MSVC target; turn off only for logic/GUI checks).
+mount = ["dep:winfsp", "dep:winfsp-sys"]
+gui = ["dep:eframe", "dep:egui_extras", "dep:image", "dep:tray-icon", "dep:wry", "dep:tao", "dep:rfd", "dep:raw-window-handle"]
+
+[target.'cfg(windows)'.dependencies]
+# The embedded-browser login uses WebView2, which only exists on Windows.
+wry = { version = "0.53", optional = true }
+tao = { version = "0.34", optional = true }
+winfsp = { version = "0.13", optional = true }
+winfsp-sys = { version = "0.12", optional = true }
+winreg = "0.55"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security_Cryptography",
+  "Win32_Storage_FileSystem",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(windows)'.build-dependencies]
+winfsp = { version = "0.13", optional = true }
+winfsp-sys = { version = "0.12", optional = true }
+
+[[bin]]
+name = "terabox-drive-agent"
+path = "src/main.rs"
+
+[[bin]]
+name = "terabox-drive-manager"
+path = "src/bin/manager.rs"
+required-features = ["gui"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
